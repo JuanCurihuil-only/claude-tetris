@@ -10,6 +10,10 @@
   <div class="wrapper">
     <div class="game-container">
       <aside class="panel panel-left">
+        <div class="panel-section">
+          <span class="label" id="mode-name">CLÁSICO</span>
+          <p id="objective"></p>
+        </div>
         <div class="panel-section" id="hold-section">
           <span class="label">HOLD</span>
           <canvas id="hold-canvas" class="preview" width="120" height="120" aria-label="Pieza reservada"></canvas>
@@ -89,6 +93,14 @@
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <button id="restart-btn">Reiniciar</button>
+        <button id="menu-btn" class="panel-btn" type="button">Cambiar modo</button>
+      </div>
+    </div>
+
+    <div id="mode-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mode-title">
+      <div class="overlay-box">
+        <p id="mode-title" class="menu-title">ELIGE MODO</p>
+        <div id="mode-list"></div>
       </div>
     </div>
   </div>
@@ -96,6 +108,7 @@
   <script src="logic.js"></script>
   <script src="render.js"></script>
   <script src="effects.js"></script>
+  <script src="challenges.js"></script>
   <script src="skills.js"></script>
   <script src="game.js"></script>
 </body>

@@ -11,11 +11,31 @@ const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
 const statusEl = document.getElementById('status');
+const modeNameEl = document.getElementById('mode-name');
+const objectiveEl = document.getElementById('objective');
 const peekEl = document.getElementById('peek');
 const peekCanvases = [...peekEl.querySelectorAll('canvas')];
 
-// Pieza especial en juego y efectos temporales activos.
+function formatTime(ms) {
+  const seconds = Math.ceil(Math.max(0, ms) / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function updateObjective() {
+  const limit = mode.timeLimit ?? mode.surviveMs;
+  const text = [
+    mode.goal,
+    mode.lines && `Líneas: ${Math.min(lines, mode.lines)} / ${mode.lines}`,
+    limit && `⏱ ${formatTime(limit - elapsed)}`,
+    mode.reverseLevel && level >= mode.reverseLevel && '↺ Rotación invertida',
+  ].filter(Boolean).join('\n');
+  modeNameEl.textContent = mode.name.toUpperCase();
+  if (objectiveEl.textContent !== text) objectiveEl.textContent = text;
+}
+
+// Objetivo, pieza especial en juego y efectos temporales activos.
 function updateStatus() {
+  updateObjective();
   const text = [
     current.power && `${POWERS[current.power].icon} ${POWERS[current.power].name}`,
     freezeLeft > 0 && `❄️ Congelado ${Math.ceil(freezeLeft / 1000)} s`,
@@ -85,6 +105,7 @@ function drawGrid() {
 }
 
 function drawBoard() {
+  if (mode.invisible && !gameOver) return;
   board.forEach((row, r) => {
     row.forEach((value, c) => drawBlock(ctx, c, r, value, BLOCK));
     row.nutHoles?.forEach(c => {

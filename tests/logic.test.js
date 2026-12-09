@@ -157,3 +157,30 @@ test('respawn keeps the power of a held piece', () => {
   assert.equal(fresh.power, 'bomb');
   assert.equal(fresh.y, 0);
 });
+
+test('addGarbage raises the board with a single hole and reports overflow', () => {
+  const board = filled([19, 0, 2]);
+
+  const result = L.addGarbage(board, 3);
+
+  assert.equal(result.overflow, false);
+  assert.equal(result.board[18][0], 2);
+  assert.equal(result.board[19][3], 0);
+  assert.equal(result.board[19].filter(v => v === L.FIXED).length, L.COLS - 1);
+  assert.equal(L.addGarbage(filled([0, 0]), 0).overflow, true);
+});
+
+test('excavation board has fixed blocks and no full row', () => {
+  const board = L.excavationBoard();
+
+  assert.ok(board.flat().includes(L.FIXED));
+  assert.equal(L.clearLines(board).cleared, 0);
+});
+
+test('rotatePiece can turn counterclockwise', () => {
+  const piece = { ...L.createPiece(3), y: 5 };
+
+  const ccw = L.rotatePiece(L.createBoard(), piece, true);
+
+  assert.deepEqual(ccw.shape, [[0,3,0],[3,3,0],[0,3,0]]);
+});

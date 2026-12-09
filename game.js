@@ -4,12 +4,17 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const menuBtn = document.getElementById('menu-btn');
+const modeMenu = document.getElementById('mode-menu');
+const modeList = document.getElementById('mode-list');
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let held, holdUsed;
+let modeId = 'classic', mode, elapsed, garbageAccum, choosingMode;
 let combo, b2b, rotatedLast, freezeLeft;
 
 const FREEZE_MS = 5000;
+const MAX_FRAME_MS = 250;
 
 function fillQueue(pieces) {
   const missing = Math.max(0, QUEUE_SIZE - pieces.length);
@@ -24,7 +29,8 @@ function tryMove(dx, dy) {
 }
 
 function tryRotate() {
-  const rotated = rotatePiece(board, current);
+  const reversed = mode.reverseLevel && level >= mode.reverseLevel;
+  const rotated = rotatePiece(board, current, reversed);
   if (!rotated) return;
   current = rotated;
   rotatedLast = true;
@@ -55,8 +61,26 @@ function lockPiece(dropBonus = 0) {
   applyScore(result.cleared, tspin);
   queueRewards(result.cleared, linesBefore);
   chargeEnergy(result.cleared);
-  spawn();
   updateHUD();
+  if (!checkMode()) spawn();
+}
+
+// Termina la partida si el modo ya está ganado o perdido.
+function checkMode() {
+  const fixedLeft = board.flat().filter(v => v === FIXED).length;
+  const outcome = checkOutcome(mode, { lines, elapsed, fixedLeft });
+  if (outcome) finish(outcome === 'win' ? '¡COMPLETADO!' : 'TIEMPO AGOTADO');
+  return Boolean(outcome);
+}
+
+function raiseGarbage() {
+  const result = addGarbage(board, Math.floor(Math.random() * COLS));
+  board = result.board;
+  snapshot = null; // deshacer no puede borrar la basura
+  let y = current.y;
+  while (y > 0 && collide(board, current.shape, current.x, y)) y--;
+  current = { ...current, y };
+  if (result.overflow || collide(board, current.shape, current.x, y)) endGame();
 }
 
 function placePiece() {
@@ -129,10 +153,16 @@ function showOverlay(title, detail) {
   overlay.classList.remove('hidden');
 }
 
-function endGame() {
+function finish(title) {
   gameOver = true;
   cancelAnimationFrame(animId);
-  showOverlay('GAME OVER', `Puntuación: ${score.toLocaleString()}`);
+  draw(); // en modo Invisible, revela el tablero
+  updateStatus();
+  showOverlay(title, `Puntuación: ${score.toLocaleString()}`);
+}
+
+function endGame() {
+  finish('GAME OVER');
 }
 
 function togglePause() {
@@ -156,8 +186,19 @@ function resume() {
 
 function loop(ts) {
   if (gameOver || paused) return;
-  const dt = Math.max(0, ts - lastTime);
+  // El tope evita que el tiempo con la pestaña oculta cuente para los objetivos.
+  const dt = Math.min(MAX_FRAME_MS, Math.max(0, ts - lastTime));
   lastTime = ts;
+  elapsed += dt;
+  if (checkMode()) return;
+  if (mode.garbageMs) {
+    garbageAccum += dt;
+    if (garbageAccum >= mode.garbageMs) {
+      garbageAccum = 0;
+      raiseGarbage();
+      if (gameOver) return;
+    }
+  }
   if (freezeLeft > 0) {
     freezeLeft -= dt;
     dropAccum = 0;
@@ -169,14 +210,20 @@ function loop(ts) {
     dropAccum = 0;
     if (!tryMove(0, 1)) lockPiece();
   }
+  if (gameOver) return;
   draw();
   updateStatus();
-  if (!gameOver) animId = requestAnimationFrame(loop);
+  animId = requestAnimationFrame(loop);
 }
 
 function init() {
   cancelAnimationFrame(animId);
-  board = createBoard();
+  mode = MODES[modeId];
+  board = mode.dig ? excavationBoard() : createBoard();
+  elapsed = 0;
+  garbageAccum = 0;
+  choosingMode = false;
+  modeMenu.classList.add('hidden');
   score = 0;
   lines = 0;
   level = 1;
@@ -195,10 +242,44 @@ function init() {
   overlay.classList.add('hidden');
   spawn();
   updateHUD();
+  updateStatus();
   animId = requestAnimationFrame(loop);
 }
 
+function openModeMenu() {
+  choosingMode = true;
+  paused = true;
+  cancelAnimationFrame(animId);
+  overlay.classList.add('hidden');
+  modeMenu.classList.remove('hidden');
+  modeList.children[Object.keys(MODES).indexOf(modeId)].focus();
+}
+
+function startMode(id) {
+  modeId = id;
+  document.activeElement?.blur();
+  init();
+}
+
+Object.entries(MODES).forEach(([id, { name, goal }], i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'menu-btn';
+  const title = document.createElement('strong');
+  title.textContent = `${i + 1} · ${name}`;
+  const detail = document.createElement('small');
+  detail.textContent = goal;
+  button.append(title, detail);
+  button.addEventListener('click', () => startMode(id));
+  modeList.append(button);
+});
+
 document.addEventListener('keydown', e => {
+  if (choosingMode) {
+    const id = Object.keys(MODES)[Number(e.key) - 1];
+    if (id) startMode(id);
+    return;
+  }
   if (menuOpen) { handleSkillKey(e); return; }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (e.code === 'KeyM') { toggleMute(); return; }
@@ -240,6 +321,8 @@ restartBtn.addEventListener('click', () => {
   init();
 });
 
+menuBtn.addEventListener('click', openModeMenu);
+
 // Tema: oscuro por defecto, el switch alterna a claro
 const themeToggle = document.getElementById('theme-toggle');
 themeToggle.addEventListener('click', () => {
@@ -256,3 +339,4 @@ themeToggle.addEventListener('click', () => {
 });
 
 init();
+openModeMenu();

@@ -36,6 +36,10 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - Tablero de **10 × 20** celdas.
 - Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados.
 - Una pieza reto, la **Tuerca**: un anillo 3 × 3 con el centro vacío. El hueco queda encerrado hasta que se limpia la fila superior.
+- **Pentominós** `+`, `U` e `Y` (~10 % de las piezas) y una pieza **1 × 1** de premio tras un Tetris.
+- **Hold**: reserva la pieza actual y recupérala después (una vez por pieza).
+- **Combos**: limpiar en turnos seguidos multiplica la puntuación (x2, x3…), con bonus por **T-spin**, **Back-to-Back** (×1,5) y **Perfect Clear** (+2000 × nivel).
+- **Power-ups**, **habilidades** cargables y **modos desafío** (ver más abajo).
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
@@ -85,13 +89,50 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
+| `C` o `Shift` | Reservar / recuperar pieza (hold) |
+| `E`       | Abrir habilidades (barra llena)   |
 | `P`       | Pausar / reanudar                 |
+| `M`       | Activar / silenciar sonido        |
+
+---
+
+## Power-ups
+
+Cada 5 líneas llega un bloque especial que actúa al fijarse:
+
+| Power-up    | Efecto                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| 💣 Bomba    | Borra un área de 3 × 3                                                                      |
+| ⚡ Rayo     | Borra su fila y su columna                                                                  |
+| 🎨 Tinte    | Convierte en comodines el color sobre el que cae; desaparecen al limpiar cualquier línea    |
+| ⬇️ Gravedad | Compacta los huecos del tablero                                                             |
+| ❄️ Congelar | Detiene la caída 5 segundos                                                                 |
+
+## Habilidades
+
+Cada línea carga un 25 % de la barra de energía. Con la barra llena, `E` permite elegir una:
+
+1. Ver las siguientes 5 piezas.
+2. Cambiar la pieza actual por otra.
+3. Ralentizar la caída 10 segundos.
+4. Deshacer la última colocación.
+
+## Modos de juego
+
+| Modo       | Regla                            | Victoria                   |
+| ---------- | -------------------------------- | -------------------------- |
+| Clásico    | Sin límite                       | —                          |
+| Sprint     | 2 minutos                        | 40 líneas                  |
+| Basura     | Sube una fila cada 10 segundos   | Sobrevivir 2 minutos       |
+| Excavación | Tablero con bloques fijos        | Eliminarlos todos          |
+| Invisible  | Las piezas fijadas no se ven     | 20 líneas                  |
+| Inverso    | Desde el nivel 3 se rota al revés | 30 líneas                  |
 
 ---
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de HTML, CSS y varios scripts clásicos que comparten estado:
 
 ### 1. `index.html`
 
@@ -105,45 +146,36 @@ Define la estructura visual:
 
 Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
 
-### 3. `game.js`
+### 3. Scripts
 
-Contiene toda la lógica del juego. A grandes rasgos:
+| Archivo         | Responsabilidad                                                              |
+| --------------- | ---------------------------------------------------------------------------- |
+| `logic.js`      | Lógica pura (sin DOM): piezas, colisiones, líneas, puntuación, power-ups     |
+| `render.js`     | Dibujo en canvas y marcadores                                                |
+| `effects.js`    | Mensajes flotantes y sonidos (WebAudio)                                      |
+| `challenges.js` | Definición de los modos y sus condiciones de victoria                        |
+| `skills.js`     | Barra de energía y habilidades                                               |
+| `game.js`       | Estado de la partida, bucle y teclado                                        |
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–8) que identifica la pieza.
-- **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
-- **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
-- **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
-- **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
-- **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
-- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color.
+- **Nivel y velocidad**: el nivel sube cada 10 líneas; la caída tarda `max(100, 1000 − (level − 1) × 90)` ms.
 
 ### Flujo del juego
 
 ```
-init()
-  ├─ createBoard()                  → matriz vacía
-  ├─ next = randomPiece()
-  ├─ spawn()                        → mueve next a current y genera nueva next
-  └─ requestAnimationFrame(loop)
-        ↓
-   loop(timestamp)
-     ├─ acumula dt
-     ├─ si dt ≥ dropInterval → baja la pieza o llama a lockPiece()
-     ├─ draw()  (grid + tablero + ghost + pieza actual)
-     └─ requestAnimationFrame(loop)
-
-   keydown → mover / rotar / soft-drop / hard-drop / pausa
+menú de modos → init() → requestAnimationFrame(loop)
+   loop     → temporizadores, basura, gravedad → draw()
+   keydown  → mover / rotar / bajar / hold / habilidades / pausa
+   lockPiece → fijar o aplicar power-up → limpiar líneas → puntuar → spawn()
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+La partida termina cuando una pieza nueva ya no cabe, o al cumplirse (o agotarse) el objetivo del modo.
 
 ---
 
 ## Tecnologías
 
-- **HTML5** — marcado y dos elementos `<canvas>` (tablero y vista previa).
+- **HTML5** — marcado y elementos `<canvas>` (tablero, hold y vistas previas).
 - **CSS3** — _flexbox_, variables de color, `backdrop-filter` y `box-shadow`.
 - **JavaScript (ES6+) vanilla** — `const`/`let`, _arrow functions_, _spread operator_, `Array.from`, _template literals_…
 - **Canvas 2D API** — para todo el renderizado del juego.
@@ -157,9 +189,15 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 
 ```
 03-tetris/
-├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── index.html
+├── style.css
+├── logic.js
+├── render.js
+├── effects.js
+├── challenges.js
+├── skills.js
+├── game.js
+├── tests/          # node --test 'tests/*.test.js'
 └── README.md
 ```
 
@@ -167,16 +205,16 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 
 ## Personalización
 
-Algunos parámetros fáciles de tunear en `game.js`:
+Algunos parámetros fáciles de tunear (en `logic.js`, salvo `BLOCK` en `render.js`):
 
 | Constante      | Significado                              | Por defecto           |
 | -------------- | ---------------------------------------- | --------------------- |
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta de colores por tipo de pieza      | 15 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
-| `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `LINES_PER_POWER` | Líneas entre power-ups                | `5`                   |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

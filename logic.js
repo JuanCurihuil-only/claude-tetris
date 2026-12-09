@@ -22,6 +22,7 @@ const COLORS = [
   '#ffffff', // 1×1 - white
   '#ff8a65', // power-up
   '#fff176', // comodín
+  '#8d8580', // bloque fijo / basura
 ];
 
 const PIECES = [
@@ -53,6 +54,8 @@ const B2B_MULTIPLIER = 1.5;
 const T_PIECE = 3;
 const POWER = 13;
 const WILD = 14;
+const FIXED = 15;
+const DIG_ROWS = 6;
 const WILD_SCORE = 50;
 const LINES_PER_POWER = 5;
 const POWERS = {
@@ -119,8 +122,10 @@ function rotateCW(shape) {
 }
 
 // Devuelve la pieza rotada (con wall kicks) o null si no cabe.
-function rotatePiece(board, piece) {
-  const shape = rotateCW(piece.shape);
+function rotatePiece(board, piece, counterClockwise = false) {
+  const turns = counterClockwise ? 3 : 1;
+  let shape = piece.shape;
+  for (let i = 0; i < turns; i++) shape = rotateCW(shape);
   const kick = [0, -1, 1, -2, 2].find(k => !collide(board, shape, piece.x + k, piece.y));
   return kick === undefined ? null : { ...piece, shape, x: piece.x + kick };
 }
@@ -166,13 +171,13 @@ function removeCells(board, hit) {
 
 function mostCommonColor(board) {
   const counts = new Map();
-  board.flat().forEach(v => { if (v && v !== WILD) counts.set(v, (counts.get(v) ?? 0) + 1); });
+  board.flat().forEach(v => { if (v && v !== WILD && v !== FIXED) counts.set(v, (counts.get(v) ?? 0) + 1); });
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
 function dye(board, x, y) {
   const below = board[y + 1]?.[x];
-  const color = below && below !== WILD ? below : mostCommonColor(board);
+  const color = below && below !== WILD && below !== FIXED ? below : mostCommonColor(board);
   return board.map(row => {
     const copy = row.map(v => (v && v === color ? WILD : v));
     if (row.nutHoles && color !== NUT) copy.nutHoles = [...row.nutHoles];
@@ -203,6 +208,24 @@ function applyPower(board, power, x, y) {
 function removeWild(board) {
   const count = board.flat().filter(v => v === WILD).length;
   return { board: removeCells(board, (r, c, v) => v === WILD), count };
+}
+
+function garbageRow(hole) {
+  return emptyRow().map((_, c) => (c === hole ? 0 : FIXED));
+}
+
+// Sube todo el tablero una fila. `overflow` indica que algo se salió por arriba.
+function addGarbage(board, hole) {
+  const [top, ...rest] = cloneBoard(board);
+  return { board: [...rest, garbageRow(hole)], overflow: top.some(Boolean) };
+}
+
+function excavationBoard(rng = Math.random) {
+  return createBoard().map((row, r) => {
+    if (r < ROWS - DIG_ROWS) return row;
+    const second = Math.floor(rng() * COLS);
+    return garbageRow(Math.floor(rng() * COLS)).map((v, c) => (c === second ? 0 : v));
+  });
 }
 
 // T-spin: la T se fija tras rotar con 3 de las 4 esquinas de su caja ocupadas.
@@ -237,7 +260,7 @@ function dropIntervalFor(level) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, PENTOMINOES, SINGLE, LINE_SCORES, WILD, POWERS,
+    COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, PENTOMINOES, SINGLE, LINE_SCORES, WILD, FIXED, POWERS, addGarbage, excavationBoard,
     createBoard, cloneBoard, createPiece, randomType, collide, rotateCW,
     rotatePiece, ghostY, merge, createPowerPiece, respawn, applyPower, removeWild, clearLines, isTSpin, scoreLock, dropIntervalFor,
   };
