@@ -101,11 +101,20 @@ body {
   letter-spacing: 1px;
 }
 
-#next-canvas {
+.preview {
   display: block;
   border: 1px solid var(--border);
   background: var(--board-bg);
   border-radius: 4px;
+}
+
+.panel-left {
+  text-align: right;
+  align-items: flex-end;
+}
+
+#hold-section.locked .preview {
+  opacity: 0.35;
 }
 
 /* ---- Controles ---- */

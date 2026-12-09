@@ -5,6 +5,8 @@ const BLOCK = 30;
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
+const holdCanvas = document.getElementById('hold-canvas');
+const holdSection = document.getElementById('hold-section');
 const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
@@ -89,4 +91,9 @@ function drawPreview(target, piece) {
 
 function drawNext() {
   drawPreview(nextCanvas, queue[0]);
+}
+
+function drawHold() {
+  drawPreview(holdCanvas, held);
+  holdSection.classList.toggle('locked', holdUsed);
 }

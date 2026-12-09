@@ -9,6 +9,13 @@
 <body>
   <div class="wrapper">
     <div class="game-container">
+      <aside class="panel panel-left">
+        <div class="panel-section" id="hold-section">
+          <span class="label">HOLD</span>
+          <canvas id="hold-canvas" class="preview" width="120" height="120" aria-label="Pieza reservada"></canvas>
+        </div>
+      </aside>
+
       <canvas id="board" width="300" height="600"></canvas>
 
       <aside class="panel">
@@ -27,7 +34,7 @@
 
         <div class="panel-section">
           <span class="label">NEXT</span>
-          <canvas id="next-canvas" width="120" height="120"></canvas>
+          <canvas id="next-canvas" class="preview" width="120" height="120" aria-label="Siguiente pieza"></canvas>
         </div>
 
         <div class="panel-section controls">
@@ -37,6 +44,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
+            <li><kbd>C</kbd><kbd>⇧</kbd> reservar</li>
             <li><kbd>P</kbd> pausa</li>
           </ul>
         </div>

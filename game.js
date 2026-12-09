@@ -6,6 +6,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let held, holdUsed;
 
 function fillQueue(pieces) {
   const missing = Math.max(0, QUEUE_SIZE - pieces.length);
@@ -55,8 +56,22 @@ function enterPiece(piece) {
 function spawn() {
   const [first, ...rest] = queue;
   queue = fillQueue(rest);
+  holdUsed = false;
   enterPiece(first);
   drawNext();
+  drawHold();
+}
+
+// Guarda la pieza activa; solo una vez hasta que se fije la siguiente.
+function holdPiece() {
+  if (holdUsed) return;
+  const stored = held;
+  held = createPiece(current.type);
+  dropAccum = 0;
+  if (stored) enterPiece(stored);
+  else spawn();
+  holdUsed = true;
+  drawHold();
 }
 
 function showOverlay(title, detail) {
@@ -109,6 +124,7 @@ function init() {
   dropAccum = 0;
   lastTime = performance.now();
   queue = fillQueue([]);
+  held = null;
   overlay.classList.add('hidden');
   spawn();
   updateHUD();
@@ -133,6 +149,11 @@ document.addEventListener('keydown', e => {
     case 'KeyX':
       e.preventDefault();
       tryRotate();
+      break;
+    case 'KeyC':
+    case 'ShiftLeft':
+    case 'ShiftRight':
+      if (!e.repeat) holdPiece();
       break;
     case 'Space':
       e.preventDefault();
@@ -159,6 +180,7 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur(); // evita que Space/Enter vuelvan a activar el botón
   draw();             // redibuja (pausa / game over no redibujan solos)
   drawNext();
+  drawHold();
 });
 
 init();
