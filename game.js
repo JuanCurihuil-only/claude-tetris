@@ -169,7 +169,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || '#22222e';
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -300,5 +300,19 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+// Tema: oscuro por defecto, el switch alterna a claro
+const themeToggle = document.getElementById('theme-toggle');
+themeToggle.addEventListener('click', () => {
+  const root = document.documentElement;
+  const light = root.dataset.theme !== 'light';
+  if (light) root.dataset.theme = 'light';
+  else delete root.dataset.theme;
+  themeToggle.textContent = light ? '☾ Modo oscuro' : '☀ Modo claro';
+  themeToggle.setAttribute('aria-pressed', String(light));
+  themeToggle.blur(); // evita que Space/Enter vuelvan a activar el botón
+  draw();             // redibuja (pausa / game over no redibujan solos)
+  drawNext();
+});
 
 init();
