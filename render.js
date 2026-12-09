@@ -10,6 +10,16 @@ const holdSection = document.getElementById('hold-section');
 const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
+const statusEl = document.getElementById('status');
+
+// Pieza especial en juego y efectos temporales activos.
+function updateStatus() {
+  const text = [
+    current.power && `${POWERS[current.power].icon} ${POWERS[current.power].name}`,
+    freezeLeft > 0 && `❄️ Congelado ${Math.ceil(freezeLeft / 1000)} s`,
+  ].filter(Boolean).join('\n');
+  if (statusEl.textContent !== text) statusEl.textContent = text;
+}
 
 function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
@@ -25,7 +35,16 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  if (colorIndex === WILD) drawIcon(context, '✦', x, y, size);
   context.globalAlpha = 1;
+}
+
+function drawIcon(context, icon, x, y, size) {
+  context.fillStyle = '#222';
+  context.font = `${size * 0.65}px system-ui`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(icon, (x + 0.5) * size, (y + 0.55) * size);
 }
 
 function drawNutHole(context, x, y, size, alpha) {
@@ -42,6 +61,7 @@ function drawPiece(context, piece, x, y, size, alpha) {
   piece.shape.forEach((row, r) => row.forEach((value, c) =>
     drawBlock(context, x + c, y + r, value, size, alpha)));
   if (piece.type === NUT) drawNutHole(context, x + 1, y + 1, size, alpha);
+  if (piece.power) drawIcon(context, POWERS[piece.power].icon, x, y, size);
 }
 
 function drawGrid() {

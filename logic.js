@@ -20,6 +20,8 @@ const COLORS = [
   '#4db6ac', // U - teal
   '#dce775', // Y - lime
   '#ffffff', // 1×1 - white
+  '#ff8a65', // power-up
+  '#fff176', // comodín
 ];
 
 const PIECES = [
@@ -36,6 +38,7 @@ const PIECES = [
   [[10,0,10],[10,10,10],[0,0,0]],             // U
   [[0,0,0,0],[11,11,11,11],[0,11,0,0],[0,0,0,0]], // Y
   [[12]],                                     // 1×1 (premio por un Tetris)
+  [[13]],                                     // power-up
 ];
 
 const NUT = 8;
@@ -48,6 +51,17 @@ const TSPIN_SCORES = [400, 800, 1200, 1600];
 const PERFECT_CLEAR_SCORE = 2000;
 const B2B_MULTIPLIER = 1.5;
 const T_PIECE = 3;
+const POWER = 13;
+const WILD = 14;
+const WILD_SCORE = 50;
+const LINES_PER_POWER = 5;
+const POWERS = {
+  bomb: { icon: '💣', name: 'Bomba' },
+  ray: { icon: '⚡', name: 'Rayo' },
+  dye: { icon: '🎨', name: 'Tinte' },
+  gravity: { icon: '⬇️', name: 'Gravedad' },
+  freeze: { icon: '❄️', name: 'Congelar' },
+};
 
 function emptyRow() {
   return new Array(COLS).fill(0);
@@ -69,6 +83,15 @@ function cloneBoard(board) {
 function createPiece(type) {
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function createPowerPiece(power) {
+  return { ...createPiece(POWER), power };
+}
+
+// La misma pieza en su posición y orientación de salida.
+function respawn(piece) {
+  return piece.power ? createPowerPiece(piece.power) : createPiece(piece.type);
 }
 
 // Las 7 clásicas y la Tuerca (tipos 1-8), con un pentominó de vez en cuando.
@@ -126,6 +149,62 @@ function clearLines(board) {
   return { board: [...Array.from({ length: cleared }, emptyRow), ...kept], cleared };
 }
 
+// Vacía las celdas que cumplan `hit` y descarta los huecos de Tuerca vecinos.
+function removeCells(board, hit) {
+  return board.map((row, r) => {
+    const copy = row.map((v, c) => (v && hit(r, c, v) ? 0 : v));
+    if (row.nutHoles) {
+      copy.nutHoles = row.nutHoles.filter(hole =>
+        ![-1, 0, 1].some(dr => [-1, 0, 1].some(dc => {
+          const v = board[r + dr]?.[hole + dc];
+          return v && hit(r + dr, hole + dc, v);
+        })));
+    }
+    return copy;
+  });
+}
+
+function mostCommonColor(board) {
+  const counts = new Map();
+  board.flat().forEach(v => { if (v && v !== WILD) counts.set(v, (counts.get(v) ?? 0) + 1); });
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+function dye(board, x, y) {
+  const below = board[y + 1]?.[x];
+  const color = below && below !== WILD ? below : mostCommonColor(board);
+  return board.map(row => {
+    const copy = row.map(v => (v && v === color ? WILD : v));
+    if (row.nutHoles && color !== NUT) copy.nutHoles = [...row.nutHoles];
+    return copy;
+  });
+}
+
+function compact(board) {
+  const result = createBoard();
+  for (let c = 0; c < COLS; c++) {
+    const stack = board.map(row => row[c]).filter(Boolean);
+    stack.forEach((v, i) => { result[ROWS - stack.length + i][c] = v; });
+  }
+  return result;
+}
+
+// Efecto de un power-up fijado en (x, y). El bloque en sí se consume.
+function applyPower(board, power, x, y) {
+  switch (power) {
+    case 'bomb': return removeCells(board, (r, c) => Math.abs(r - y) <= 1 && Math.abs(c - x) <= 1);
+    case 'ray': return removeCells(board, (r, c) => r === y || c === x);
+    case 'dye': return dye(board, x, y);
+    case 'gravity': return compact(board);
+    default: return cloneBoard(board);
+  }
+}
+
+function removeWild(board) {
+  const count = board.flat().filter(v => v === WILD).length;
+  return { board: removeCells(board, (r, c, v) => v === WILD), count };
+}
+
 // T-spin: la T se fija tras rotar con 3 de las 4 esquinas de su caja ocupadas.
 function isTSpin(board, piece, rotatedLast) {
   if (piece.type !== T_PIECE || !rotatedLast) return false;
@@ -158,8 +237,8 @@ function dropIntervalFor(level) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, PENTOMINOES, SINGLE, LINE_SCORES,
+    COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, PENTOMINOES, SINGLE, LINE_SCORES, WILD, POWERS,
     createBoard, cloneBoard, createPiece, randomType, collide, rotateCW,
-    rotatePiece, ghostY, merge, clearLines, isTSpin, scoreLock, dropIntervalFor,
+    rotatePiece, ghostY, merge, createPowerPiece, respawn, applyPower, removeWild, clearLines, isTSpin, scoreLock, dropIntervalFor,
   };
 }

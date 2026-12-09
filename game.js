@@ -7,7 +7,9 @@ const restartBtn = document.getElementById('restart-btn');
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let held, holdUsed;
-let combo, b2b, rotatedLast;
+let combo, b2b, rotatedLast, freezeLeft;
+
+const FREEZE_MS = 5000;
 
 function fillQueue(pieces) {
   const missing = Math.max(0, QUEUE_SIZE - pieces.length);
@@ -43,12 +45,37 @@ function softDrop() {
 
 function lockPiece() {
   const tspin = isTSpin(board, current, rotatedLast);
-  const result = clearLines(merge(board, current));
+  const result = clearLines(placePiece());
   board = result.board;
+  if (result.cleared) explodeWild();
+  const linesBefore = lines;
   applyScore(result.cleared, tspin);
-  if (result.cleared >= 4) queue = [createPiece(SINGLE), ...queue];
+  queueRewards(result.cleared, linesBefore);
   spawn();
   updateHUD();
+}
+
+function placePiece() {
+  if (!current.power) return merge(board, current);
+  if (current.power === 'freeze') freezeLeft = FREEZE_MS;
+  beep(160, 0.3);
+  shake();
+  return applyPower(board, current.power, current.x, current.y);
+}
+
+// Los comodines desaparecen todos al limpiar cualquier línea.
+function explodeWild() {
+  const wild = removeWild(board);
+  board = wild.board;
+  score += wild.count * WILD_SCORE * level;
+}
+
+function queueRewards(cleared, linesBefore) {
+  if (cleared >= 4) queue = [createPiece(SINGLE), ...queue];
+  if (Math.floor(lines / LINES_PER_POWER) > Math.floor(linesBefore / LINES_PER_POWER)) {
+    const keys = Object.keys(POWERS);
+    queue = [createPowerPiece(keys[Math.floor(Math.random() * keys.length)]), ...queue];
+  }
 }
 
 function applyScore(cleared, tspin) {
@@ -84,7 +111,7 @@ function spawn() {
 function holdPiece() {
   if (holdUsed) return;
   const stored = held;
-  held = createPiece(current.type);
+  held = respawn(current);
   dropAccum = 0;
   if (stored) enterPiece(stored);
   else spawn();
@@ -121,12 +148,18 @@ function loop(ts) {
   if (gameOver || paused) return;
   const dt = Math.max(0, ts - lastTime);
   lastTime = ts;
-  dropAccum += dt;
+  if (freezeLeft > 0) {
+    freezeLeft -= dt;
+    dropAccum = 0;
+  } else {
+    dropAccum += dt;
+  }
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!tryMove(0, 1)) lockPiece();
   }
   draw();
+  updateStatus();
   if (!gameOver) animId = requestAnimationFrame(loop);
 }
 
@@ -145,6 +178,7 @@ function init() {
   held = null;
   combo = 0;
   b2b = false;
+  freezeLeft = 0;
   messagesEl.replaceChildren();
   overlay.classList.add('hidden');
   spawn();

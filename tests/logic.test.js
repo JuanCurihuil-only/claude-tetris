@@ -100,3 +100,60 @@ test('isTSpin needs a rotation and three occupied corners', () => {
   assert.equal(L.isTSpin(board, piece, false), false);
   assert.equal(L.isTSpin(L.createBoard(), piece, true), false);
 });
+
+const filled = (...cells) => {
+  const board = L.createBoard();
+  cells.forEach(([r, c, v = 1]) => { board[r][c] = v; });
+  return board;
+};
+
+test('bomb clears a 3x3 area without mutating the input', () => {
+  const board = filled([19, 3], [18, 5], [19, 7]);
+
+  const result = L.applyPower(board, 'bomb', 4, 19);
+
+  assert.equal(result[19][3], 0);
+  assert.equal(result[18][5], 0);
+  assert.equal(result[19][7], 1);
+  assert.equal(board[19][3], 1);
+});
+
+test('ray clears the whole row and column', () => {
+  const result = L.applyPower(filled([19, 0], [5, 4], [18, 0]), 'ray', 4, 19);
+
+  assert.equal(result[19][0], 0);
+  assert.equal(result[5][4], 0);
+  assert.equal(result[18][0], 1);
+});
+
+test('dye turns every block of the color underneath into a wildcard', () => {
+  const result = L.applyPower(filled([19, 4, 2], [19, 0, 2], [19, 1, 5]), 'dye', 4, 18);
+
+  assert.equal(result[19][4], L.WILD);
+  assert.equal(result[19][0], L.WILD);
+  assert.equal(result[19][1], 5);
+  assert.deepEqual(L.removeWild(result).count, 2);
+});
+
+test('gravity compacts every column', () => {
+  const result = L.applyPower(filled([5, 0, 2], [10, 0, 3]), 'gravity', 0, 0);
+
+  assert.equal(result[19][0], 3);
+  assert.equal(result[18][0], 2);
+  assert.equal(result[5][0], 0);
+});
+
+test('bomb removes the nut hole it touches', () => {
+  const board = L.merge(L.createBoard(), { ...L.createPiece(L.NUT), x: 0, y: 17 });
+
+  assert.deepEqual(L.applyPower(board, 'bomb', 1, 18)[18].nutHoles, []);
+});
+
+test('respawn keeps the power of a held piece', () => {
+  const piece = { ...L.createPowerPiece('bomb'), x: 0, y: 9 };
+
+  const fresh = L.respawn(piece);
+
+  assert.equal(fresh.power, 'bomb');
+  assert.equal(fresh.y, 0);
+});

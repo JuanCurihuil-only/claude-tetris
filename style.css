@@ -117,6 +117,13 @@ body {
   opacity: 0.35;
 }
 
+#status {
+  white-space: pre-line;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 /* ---- Controles ---- */
 .controls ul {
   list-style: none;
