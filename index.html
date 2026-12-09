@@ -16,7 +16,10 @@
         </div>
       </aside>
 
-      <canvas id="board" width="300" height="600"></canvas>
+      <div id="board-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+        <div id="messages" aria-live="polite"></div>
+      </div>
 
       <aside class="panel">
         <div class="panel-section">
@@ -46,11 +49,13 @@
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>C</kbd><kbd>⇧</kbd> reservar</li>
             <li><kbd>P</kbd> pausa</li>
+            <li><kbd>M</kbd> sonido</li>
           </ul>
         </div>
 
         <div class="panel-section">
-          <button id="theme-toggle" type="button" aria-pressed="false">☀ Modo claro</button>
+          <button id="theme-toggle" class="panel-btn" type="button" aria-pressed="false">☀ Modo claro</button>
+          <button id="mute-toggle" class="panel-btn" type="button" aria-pressed="false">🔊 Sonido</button>
         </div>
       </aside>
     </div>
@@ -66,6 +71,7 @@
 
   <script src="logic.js"></script>
   <script src="render.js"></script>
+  <script src="effects.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

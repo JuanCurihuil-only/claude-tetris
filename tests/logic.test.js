@@ -62,3 +62,41 @@ test('every pentomino has five blocks and the single has one', () => {
   L.PENTOMINOES.forEach(type => assert.equal(blocks(type), 5));
   assert.equal(blocks(L.SINGLE), 1);
 });
+
+const lock = extra => L.scoreLock({ cleared: 0, tspin: false, combo: 0, b2b: false, perfect: false, level: 1, ...extra });
+
+test('consecutive clears multiply the score and a dry lock resets the combo', () => {
+  const first = lock({ cleared: 1 });
+  const second = lock({ cleared: 1, combo: first.combo });
+  const dry = lock({ combo: second.combo });
+
+  assert.equal(first.points, 100);
+  assert.equal(second.points, 200);
+  assert.equal(dry.combo, 0);
+});
+
+test('back-to-back Tetris earns 1.5x and survives a lock without lines', () => {
+  const first = lock({ cleared: 4 });
+  const dry = lock({ b2b: first.b2b });
+  const second = lock({ cleared: 4, b2b: dry.b2b });
+
+  assert.equal(first.points, 800);
+  assert.equal(second.points, 1200);
+  assert.equal(lock({ cleared: 1, b2b: true }).b2b, false);
+});
+
+test('T-spin and perfect clear add their bonuses', () => {
+  assert.equal(lock({ tspin: true }).points, 400);
+  assert.equal(lock({ tspin: true, cleared: 2, level: 2 }).points, 2400);
+  assert.equal(lock({ cleared: 1, perfect: true }).points, 2100);
+});
+
+test('isTSpin needs a rotation and three occupied corners', () => {
+  const board = L.createBoard();
+  const piece = { ...L.createPiece(3), x: 0, y: 17 };
+  board[17][0] = board[19][0] = board[19][2] = 1;
+
+  assert.equal(L.isTSpin(board, piece, true), true);
+  assert.equal(L.isTSpin(board, piece, false), false);
+  assert.equal(L.isTSpin(L.createBoard(), piece, true), false);
+});

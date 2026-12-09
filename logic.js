@@ -44,6 +44,10 @@ const SINGLE = 12;
 const PENTOMINO_CHANCE = 0.1;
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+const TSPIN_SCORES = [400, 800, 1200, 1600];
+const PERFECT_CLEAR_SCORE = 2000;
+const B2B_MULTIPLIER = 1.5;
+const T_PIECE = 3;
 
 function emptyRow() {
   return new Array(COLS).fill(0);
@@ -122,6 +126,32 @@ function clearLines(board) {
   return { board: [...Array.from({ length: cleared }, emptyRow), ...kept], cleared };
 }
 
+// T-spin: la T se fija tras rotar con 3 de las 4 esquinas de su caja ocupadas.
+function isTSpin(board, piece, rotatedLast) {
+  if (piece.type !== T_PIECE || !rotatedLast) return false;
+  const corners = [[0, 0], [2, 0], [0, 2], [2, 2]];
+  return corners.filter(([c, r]) => collide(board, [[1]], piece.x + c, piece.y + r)).length >= 3;
+}
+
+// Puntos, racha y avisos de una pieza recién fijada.
+function scoreLock({ cleared, tspin, combo, b2b, perfect, level }) {
+  const nextCombo = cleared ? combo + 1 : 0;
+  const difficult = cleared > 0 && (tspin || cleared >= 4);
+  const backToBack = difficult && b2b;
+  const table = tspin ? TSPIN_SCORES : LINE_SCORES;
+  const base = table[Math.min(cleared, table.length - 1)] * (backToBack ? B2B_MULTIPLIER : 1);
+  const multiplier = Math.max(1, nextCombo);
+  const points = (base * multiplier + (perfect ? PERFECT_CLEAR_SCORE : 0)) * level;
+  const labels = [
+    tspin && 'T-SPIN',
+    cleared >= 4 && 'TETRIS',
+    backToBack && 'BACK-TO-BACK',
+    nextCombo > 1 && `COMBO x${nextCombo}`,
+    perfect && 'PERFECT CLEAR',
+  ].filter(Boolean);
+  return { points, labels, combo: nextCombo, b2b: cleared ? difficult : b2b };
+}
+
 function dropIntervalFor(level) {
   return Math.max(100, 1000 - (level - 1) * 90);
 }
@@ -130,6 +160,6 @@ if (typeof module !== 'undefined') {
   module.exports = {
     COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, PENTOMINOES, SINGLE, LINE_SCORES,
     createBoard, cloneBoard, createPiece, randomType, collide, rotateCW,
-    rotatePiece, ghostY, merge, clearLines, dropIntervalFor,
+    rotatePiece, ghostY, merge, clearLines, isTSpin, scoreLock, dropIntervalFor,
   };
 }

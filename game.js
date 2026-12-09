@@ -7,6 +7,7 @@ const restartBtn = document.getElementById('restart-btn');
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let held, holdUsed;
+let combo, b2b, rotatedLast;
 
 function fillQueue(pieces) {
   const missing = Math.max(0, QUEUE_SIZE - pieces.length);
@@ -16,16 +17,21 @@ function fillQueue(pieces) {
 function tryMove(dx, dy) {
   if (collide(board, current.shape, current.x + dx, current.y + dy)) return false;
   current = { ...current, x: current.x + dx, y: current.y + dy };
+  rotatedLast = false;
   return true;
 }
 
 function tryRotate() {
-  current = rotatePiece(board, current) ?? current;
+  const rotated = rotatePiece(board, current);
+  if (!rotated) return;
+  current = rotated;
+  rotatedLast = true;
 }
 
 function hardDrop() {
   const y = ghostY(board, current);
   score += (y - current.y) * 2;
+  if (y !== current.y) rotatedLast = false;
   current = { ...current, y };
   lockPiece();
 }
@@ -36,21 +42,32 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const tspin = isTSpin(board, current, rotatedLast);
   const result = clearLines(merge(board, current));
   board = result.board;
-  if (result.cleared) {
-    lines += result.cleared;
-    score += (LINE_SCORES[result.cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = dropIntervalFor(level);
-  }
+  applyScore(result.cleared, tspin);
   if (result.cleared >= 4) queue = [createPiece(SINGLE), ...queue];
   spawn();
   updateHUD();
 }
 
+function applyScore(cleared, tspin) {
+  const perfect = cleared > 0 && board.every(row => row.every(v => !v));
+  const outcome = scoreLock({ cleared, tspin, combo, b2b, perfect, level });
+  score += outcome.points;
+  combo = outcome.combo;
+  b2b = outcome.b2b;
+  lines += cleared;
+  level = Math.floor(lines / 10) + 1;
+  dropInterval = dropIntervalFor(level);
+  showMessages(outcome.labels);
+  if (cleared) playClear(combo, cleared);
+  if (cleared >= 4 || tspin || perfect) shake();
+}
+
 function enterPiece(piece) {
   current = piece;
+  rotatedLast = false;
   if (collide(board, current.shape, current.x, current.y)) endGame();
 }
 
@@ -126,6 +143,9 @@ function init() {
   lastTime = performance.now();
   queue = fillQueue([]);
   held = null;
+  combo = 0;
+  b2b = false;
+  messagesEl.replaceChildren();
   overlay.classList.add('hidden');
   spawn();
   updateHUD();
@@ -134,6 +154,7 @@ function init() {
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':

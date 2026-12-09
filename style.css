@@ -143,8 +143,8 @@ kbd {
   color: var(--kbd-text);
 }
 
-/* ---- Toggle de tema ---- */
-#theme-toggle {
+/* ---- Botones del panel ---- */
+.panel-btn {
   background: var(--kbd-bg);
   color: var(--text);
   border: 1px solid var(--kbd-border);
@@ -154,8 +154,51 @@ kbd {
   cursor: pointer;
 }
 
-#theme-toggle:hover {
+.panel-btn:hover {
   border-color: var(--accent);
+}
+
+/* ---- Efectos ---- */
+#board-wrap {
+  position: relative;
+}
+
+#messages {
+  position: absolute;
+  inset: 25% 0 auto;
+  pointer-events: none;
+}
+
+.message {
+  white-space: pre-line;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--accent);
+  text-shadow: 0 2px 8px var(--shadow);
+  animation: rise 1.4s ease-out forwards;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.8); }
+  20%  { opacity: 1; transform: translateY(0) scale(1.05); }
+  80%  { opacity: 1; }
+  to   { opacity: 0; transform: translateY(-24px); }
+}
+
+.shake {
+  animation: shake 0.3s ease-in-out;
+}
+
+@keyframes shake {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake { animation: none; }
+  .message { animation: none; }
 }
 
 /* ---- Overlay ---- */
