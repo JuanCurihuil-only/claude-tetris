@@ -47,3 +47,18 @@ test('clearLines removes full rows and keeps the board height', () => {
   assert.equal(result.board.length, L.ROWS);
   assert.equal(result.board[19][0], 2);
 });
+
+test('randomType picks a pentomino about 10% of the time, never the single', () => {
+  const sequence = values => () => values.shift();
+
+  assert.ok(L.PENTOMINOES.includes(L.randomType(sequence([0.05, 0.5]))));
+  assert.equal(L.randomType(sequence([0.5, 0])), 1);
+  assert.equal(L.randomType(sequence([0.5, 0.999])), L.NUT);
+});
+
+test('every pentomino has five blocks and the single has one', () => {
+  const blocks = type => L.PIECES[type].flat().filter(Boolean).length;
+
+  L.PENTOMINOES.forEach(type => assert.equal(blocks(type), 5));
+  assert.equal(blocks(L.SINGLE), 1);
+});

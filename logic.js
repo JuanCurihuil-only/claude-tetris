@@ -16,6 +16,10 @@ const COLORS = [
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
   '#90a4ae', // Tuerca - steel gray
+  '#f06292', // + - pink
+  '#4db6ac', // U - teal
+  '#dce775', // Y - lime
+  '#ffffff', // 1×1 - white
 ];
 
 const PIECES = [
@@ -28,9 +32,16 @@ const PIECES = [
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
   [[8,8,8],[8,0,8],[8,8,8]],                  // Tuerca (centro vacío)
+  [[0,9,0],[9,9,9],[0,9,0]],                  // +
+  [[10,0,10],[10,10,10],[0,0,0]],             // U
+  [[0,0,0,0],[11,11,11,11],[0,11,0,0],[0,0,0,0]], // Y
+  [[12]],                                     // 1×1 (premio por un Tetris)
 ];
 
 const NUT = 8;
+const PENTOMINOES = [9, 10, 11];
+const SINGLE = 12;
+const PENTOMINO_CHANCE = 0.1;
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -56,8 +67,10 @@ function createPiece(type) {
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
 
+// Las 7 clásicas y la Tuerca (tipos 1-8), con un pentominó de vez en cuando.
 function randomType(rng = Math.random) {
-  return Math.floor(rng() * (PIECES.length - 1)) + 1;
+  if (rng() < PENTOMINO_CHANCE) return PENTOMINOES[Math.floor(rng() * PENTOMINOES.length)];
+  return Math.floor(rng() * NUT) + 1;
 }
 
 function collide(board, shape, ox, oy) {
@@ -115,7 +128,7 @@ function dropIntervalFor(level) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, LINE_SCORES,
+    COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, PENTOMINOES, SINGLE, LINE_SCORES,
     createBoard, cloneBoard, createPiece, randomType, collide, rotateCW,
     rotatePiece, ghostY, merge, clearLines, dropIntervalFor,
   };

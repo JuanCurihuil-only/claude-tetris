@@ -44,6 +44,7 @@ function lockPiece() {
     level = Math.floor(lines / 10) + 1;
     dropInterval = dropIntervalFor(level);
   }
+  if (result.cleared >= 4) queue = [createPiece(SINGLE), ...queue];
   spawn();
   updateHUD();
 }
