@@ -32,10 +32,10 @@ function tryRotate() {
 
 function hardDrop() {
   const y = ghostY(board, current);
-  score += (y - current.y) * 2;
+  const bonus = (y - current.y) * 2;
   if (y !== current.y) rotatedLast = false;
   current = { ...current, y };
-  lockPiece();
+  lockPiece(bonus);
 }
 
 function softDrop() {
@@ -43,7 +43,10 @@ function softDrop() {
   else lockPiece();
 }
 
-function lockPiece() {
+function lockPiece(dropBonus = 0) {
+  takeSnapshot();
+  score += dropBonus;
+  if (peekLeft > 0) peekLeft--;
   const tspin = isTSpin(board, current, rotatedLast);
   const result = clearLines(placePiece());
   board = result.board;
@@ -51,6 +54,7 @@ function lockPiece() {
   const linesBefore = lines;
   applyScore(result.cleared, tspin);
   queueRewards(result.cleared, linesBefore);
+  chargeEnergy(result.cleared);
   spawn();
   updateHUD();
 }
@@ -139,9 +143,15 @@ function togglePause() {
     showOverlay('PAUSA', '');
   } else {
     overlay.classList.add('hidden');
-    lastTime = performance.now();
-    animId = requestAnimationFrame(loop);
+    resume();
   }
+}
+
+function resume() {
+  paused = false;
+  lastTime = performance.now();
+  cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
 }
 
 function loop(ts) {
@@ -154,7 +164,8 @@ function loop(ts) {
   } else {
     dropAccum += dt;
   }
-  if (dropAccum >= dropInterval) {
+  slowLeft = Math.max(0, slowLeft - dt);
+  if (dropAccum >= dropInterval * (slowLeft > 0 ? SLOW_FACTOR : 1)) {
     dropAccum = 0;
     if (!tryMove(0, 1)) lockPiece();
   }
@@ -180,6 +191,7 @@ function init() {
   b2b = false;
   freezeLeft = 0;
   messagesEl.replaceChildren();
+  resetSkills();
   overlay.classList.add('hidden');
   spawn();
   updateHUD();
@@ -187,6 +199,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (menuOpen) { handleSkillKey(e); return; }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
@@ -205,6 +218,9 @@ document.addEventListener('keydown', e => {
     case 'KeyX':
       e.preventDefault();
       tryRotate();
+      break;
+    case 'KeyE':
+      openSkillMenu();
       break;
     case 'KeyC':
     case 'ShiftLeft':

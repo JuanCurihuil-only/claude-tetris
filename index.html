@@ -14,6 +14,11 @@
           <span class="label">HOLD</span>
           <canvas id="hold-canvas" class="preview" width="120" height="120" aria-label="Pieza reservada"></canvas>
         </div>
+        <div class="panel-section">
+          <label class="label" for="energy">ENERGÍA</label>
+          <progress id="energy" max="100" value="0"></progress>
+          <button id="skill-btn" class="panel-btn" type="button" disabled>Habilidades (E)</button>
+        </div>
         <p id="status" aria-live="polite"></p>
       </aside>
 
@@ -39,6 +44,12 @@
         <div class="panel-section">
           <span class="label">NEXT</span>
           <canvas id="next-canvas" class="preview" width="120" height="120" aria-label="Siguiente pieza"></canvas>
+          <div id="peek" hidden aria-label="Próximas piezas">
+            <canvas width="36" height="36"></canvas>
+            <canvas width="36" height="36"></canvas>
+            <canvas width="36" height="36"></canvas>
+            <canvas width="36" height="36"></canvas>
+          </div>
         </div>
 
         <div class="panel-section controls">
@@ -49,6 +60,7 @@
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>C</kbd><kbd>⇧</kbd> reservar</li>
+            <li><kbd>E</kbd> habilidad</li>
             <li><kbd>P</kbd> pausa</li>
             <li><kbd>M</kbd> sonido</li>
           </ul>
@@ -59,6 +71,17 @@
           <button id="mute-toggle" class="panel-btn" type="button" aria-pressed="false">🔊 Sonido</button>
         </div>
       </aside>
+    </div>
+
+    <div id="skill-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="skill-title">
+      <div class="overlay-box">
+        <p id="skill-title" class="menu-title">HABILIDAD</p>
+        <button type="button" class="menu-btn" data-skill="peek">1 · Ver las siguientes 5 piezas</button>
+        <button type="button" class="menu-btn" data-skill="swap">2 · Cambiar la pieza actual</button>
+        <button type="button" class="menu-btn" data-skill="slow">3 · Ralentizar 10 s</button>
+        <button type="button" class="menu-btn" data-skill="undo">4 · Deshacer última colocación</button>
+        <button type="button" id="skill-close" class="panel-btn">Cerrar (Esc)</button>
+      </div>
     </div>
 
     <div id="overlay" class="overlay hidden">
@@ -73,6 +96,7 @@
   <script src="logic.js"></script>
   <script src="render.js"></script>
   <script src="effects.js"></script>
+  <script src="skills.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

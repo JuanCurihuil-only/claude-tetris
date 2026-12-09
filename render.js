@@ -11,12 +11,15 @@ const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
 const statusEl = document.getElementById('status');
+const peekEl = document.getElementById('peek');
+const peekCanvases = [...peekEl.querySelectorAll('canvas')];
 
 // Pieza especial en juego y efectos temporales activos.
 function updateStatus() {
   const text = [
     current.power && `${POWERS[current.power].icon} ${POWERS[current.power].name}`,
     freezeLeft > 0 && `❄️ Congelado ${Math.ceil(freezeLeft / 1000)} s`,
+    slowLeft > 0 && `🐢 Lento ${Math.ceil(slowLeft / 1000)} s`,
   ].filter(Boolean).join('\n');
   if (statusEl.textContent !== text) statusEl.textContent = text;
 }
@@ -111,6 +114,8 @@ function drawPreview(target, piece) {
 
 function drawNext() {
   drawPreview(nextCanvas, queue[0]);
+  peekEl.hidden = !peekLeft;
+  peekCanvases.forEach((target, i) => drawPreview(target, queue[i + 1]));
 }
 
 function drawHold() {
