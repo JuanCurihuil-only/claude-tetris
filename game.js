@@ -1,296 +1,312 @@
 'use strict';
 
-const COLS = 10;
-const ROWS = 20;
-const BLOCK = 30;
-
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - pale blue
-  '#ffb74d', // L - orange
-];
-
-const PIECES = [
-  null,
-  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
-  [[2,2],[2,2]],                               // O
-  [[0,3,0],[3,3,3],[0,0,0]],                  // T
-  [[0,4,4],[4,4,0],[0,0,0]],                  // S
-  [[5,5,0],[0,5,5],[0,0,0]],                  // Z
-  [[6,0,0],[6,6,6],[0,0,0]],                  // J
-  [[0,0,7],[7,7,7],[0,0,0]],                  // L
-];
-
-const LINE_SCORES = [0, 100, 300, 500, 800];
-
-const canvas = document.getElementById('board');
-const ctx = canvas.getContext('2d');
-const nextCanvas = document.getElementById('next-canvas');
-const nextCtx = nextCanvas.getContext('2d');
-const scoreEl = document.getElementById('score');
-const linesEl = document.getElementById('lines');
-const levelEl = document.getElementById('level');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const menuBtn = document.getElementById('menu-btn');
+const modeMenu = document.getElementById('mode-menu');
+const modeList = document.getElementById('mode-list');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let held, holdUsed;
+let modeId = 'classic', mode, elapsed, garbageAccum, choosingMode;
+let combo, b2b, rotatedLast, freezeLeft;
 
-function createBoard() {
-  return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+const FREEZE_MS = 5000;
+const MAX_FRAME_MS = 250;
+
+function fillQueue(pieces) {
+  const missing = Math.max(0, QUEUE_SIZE - pieces.length);
+  return [...pieces, ...Array.from({ length: missing }, () => createPiece(randomType()))];
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
-  const shape = PIECES[type].map(row => [...row]);
-  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
-}
-
-function collide(shape, ox, oy) {
-  for (let r = 0; r < shape.length; r++) {
-    for (let c = 0; c < shape[r].length; c++) {
-      if (!shape[r][c]) continue;
-      const nx = ox + c;
-      const ny = oy + r;
-      if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
-      if (ny >= 0 && board[ny][nx]) return true;
-    }
-  }
-  return false;
-}
-
-function rotateCW(shape) {
-  const rows = shape.length, cols = shape[0].length;
-  const result = Array.from({ length: cols }, () => new Array(rows).fill(0));
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++)
-      result[c][rows - 1 - r] = shape[r][c];
-  return result;
+function tryMove(dx, dy) {
+  if (collide(board, current.shape, current.x + dx, current.y + dy)) return false;
+  current = { ...current, x: current.x + dx, y: current.y + dy };
+  rotatedLast = false;
+  return true;
 }
 
 function tryRotate() {
-  const rotated = rotateCW(current.shape);
-  const kicks = [0, -1, 1, -2, 2];
-  for (const kick of kicks) {
-    if (!collide(rotated, current.x + kick, current.y)) {
-      current.shape = rotated;
-      current.x += kick;
-      return;
-    }
-  }
-}
-
-function merge() {
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
-        board[current.y + r][current.x + c] = current.shape[r][c];
-}
-
-function clearLines() {
-  let cleared = 0;
-  for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(v => v !== 0)) {
-      board.splice(r, 1);
-      board.unshift(new Array(COLS).fill(0));
-      cleared++;
-      r++;
-    }
-  }
-  if (cleared) {
-    lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
-    updateHUD();
-  }
-}
-
-function ghostY() {
-  let gy = current.y;
-  while (!collide(current.shape, current.x, gy + 1)) gy++;
-  return gy;
+  const reversed = mode.reverseLevel && level >= mode.reverseLevel;
+  const rotated = rotatePiece(board, current, reversed);
+  if (!rotated) return;
+  current = rotated;
+  rotatedLast = true;
 }
 
 function hardDrop() {
-  const gy = ghostY();
-  score += (gy - current.y) * 2;
-  current.y = gy;
-  lockPiece();
+  const y = ghostY(board, current);
+  const bonus = (y - current.y) * 2;
+  if (y !== current.y) rotatedLast = false;
+  current = { ...current, y };
+  lockPiece(bonus);
 }
 
 function softDrop() {
-  if (!collide(current.shape, current.x, current.y + 1)) {
-    current.y++;
-    score += 1;
-    updateHUD();
-  } else {
-    lockPiece();
+  if (tryMove(0, 1)) score += 1;
+  else lockPiece();
+}
+
+function lockPiece(dropBonus = 0) {
+  takeSnapshot();
+  score += dropBonus;
+  if (peekLeft > 0) peekLeft--;
+  const tspin = isTSpin(board, current, rotatedLast);
+  const result = clearLines(placePiece());
+  board = result.board;
+  if (result.cleared) explodeWild();
+  const linesBefore = lines;
+  applyScore(result.cleared, tspin);
+  queueRewards(result.cleared, linesBefore);
+  chargeEnergy(result.cleared);
+  updateHUD();
+  if (!checkMode()) spawn();
+}
+
+// Termina la partida si el modo ya está ganado o perdido.
+function checkMode() {
+  const fixedLeft = board.flat().filter(v => v === FIXED).length;
+  const outcome = checkOutcome(mode, { lines, elapsed, fixedLeft });
+  if (outcome) finish(outcome === 'win' ? '¡COMPLETADO!' : 'TIEMPO AGOTADO');
+  return Boolean(outcome);
+}
+
+function raiseGarbage() {
+  const result = addGarbage(board, Math.floor(Math.random() * COLS));
+  board = result.board;
+  snapshot = null; // deshacer no puede borrar la basura
+  let y = current.y;
+  while (y > 0 && collide(board, current.shape, current.x, y)) y--;
+  current = { ...current, y };
+  if (result.overflow || collide(board, current.shape, current.x, y)) endGame();
+}
+
+function placePiece() {
+  if (!current.power) return merge(board, current);
+  if (current.power === 'freeze') freezeLeft = FREEZE_MS;
+  beep(160, 0.3);
+  shake();
+  return applyPower(board, current.power, current.x, current.y);
+}
+
+// Los comodines desaparecen todos al limpiar cualquier línea.
+function explodeWild() {
+  const wild = removeWild(board);
+  board = wild.board;
+  score += wild.count * WILD_SCORE * level;
+}
+
+function queueRewards(cleared, linesBefore) {
+  if (cleared >= 4) queue = [createPiece(SINGLE), ...queue];
+  if (Math.floor(lines / LINES_PER_POWER) > Math.floor(linesBefore / LINES_PER_POWER)) {
+    const keys = Object.keys(POWERS);
+    queue = [createPowerPiece(keys[Math.floor(Math.random() * keys.length)]), ...queue];
   }
 }
 
-function lockPiece() {
-  merge();
-  clearLines();
-  spawn();
+function applyScore(cleared, tspin) {
+  const perfect = cleared > 0 && board.every(row => row.every(v => !v));
+  const outcome = scoreLock({ cleared, tspin, combo, b2b, perfect, level });
+  score += outcome.points;
+  combo = outcome.combo;
+  b2b = outcome.b2b;
+  lines += cleared;
+  level = Math.floor(lines / 10) + 1;
+  dropInterval = dropIntervalFor(level);
+  showMessages(outcome.labels);
+  if (cleared) playClear(combo, cleared);
+  if (cleared >= 4 || tspin || perfect) shake();
+}
+
+function enterPiece(piece) {
+  current = piece;
+  rotatedLast = false;
+  if (collide(board, current.shape, current.x, current.y)) endGame();
 }
 
 function spawn() {
-  current = next;
-  next = randomPiece();
-  if (collide(current.shape, current.x, current.y)) {
-    endGame();
-  }
+  const [first, ...rest] = queue;
+  queue = fillQueue(rest);
+  holdUsed = false;
+  enterPiece(first);
   drawNext();
+  drawHold();
 }
 
-function updateHUD() {
-  scoreEl.textContent = score.toLocaleString();
-  linesEl.textContent = lines;
-  levelEl.textContent = level;
+// Guarda la pieza activa; solo una vez hasta que se fije la siguiente.
+function holdPiece() {
+  if (holdUsed) return;
+  const stored = held;
+  held = respawn(current);
+  dropAccum = 0;
+  if (stored) enterPiece(stored);
+  else spawn();
+  holdUsed = true;
+  drawHold();
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+function showOverlay(title, detail) {
+  overlayTitle.textContent = title;
+  overlayScore.textContent = detail;
+  overlay.classList.remove('hidden');
 }
 
-function drawGrid() {
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || '#22222e';
-  ctx.lineWidth = 0.5;
-  for (let c = 1; c < COLS; c++) {
-    ctx.beginPath();
-    ctx.moveTo(c * BLOCK, 0);
-    ctx.lineTo(c * BLOCK, ROWS * BLOCK);
-    ctx.stroke();
-  }
-  for (let r = 1; r < ROWS; r++) {
-    ctx.beginPath();
-    ctx.moveTo(0, r * BLOCK);
-    ctx.lineTo(COLS * BLOCK, r * BLOCK);
-    ctx.stroke();
-  }
-}
-
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawGrid();
-
-  // board
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      drawBlock(ctx, c, r, board[r][c], BLOCK);
-
-  // ghost
-  const gy = ghostY();
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
-
-  // current piece
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
-}
-
-function drawNext() {
-  const NB = 30;
-  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  const shape = next.shape;
-  const offX = Math.floor((4 - shape[0].length) / 2);
-  const offY = Math.floor((4 - shape.length) / 2);
-  for (let r = 0; r < shape.length; r++)
-    for (let c = 0; c < shape[r].length; c++)
-      drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+function finish(title) {
+  gameOver = true;
+  cancelAnimationFrame(animId);
+  draw(); // en modo Invisible, revela el tablero
+  updateStatus();
+  showOverlay(title, `Puntuación: ${score.toLocaleString()}`);
 }
 
 function endGame() {
-  gameOver = true;
-  cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  finish('GAME OVER');
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
+  if (paused) {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('PAUSA', '');
+  } else {
+    overlay.classList.add('hidden');
+    resume();
   }
+}
+
+function resume() {
+  paused = false;
+  lastTime = performance.now();
+  cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
 }
 
 function loop(ts) {
-  if (gameOver) return;
-  const dt = ts - lastTime;
+  if (gameOver || paused) return;
+  // El tope evita que el tiempo con la pestaña oculta cuente para los objetivos.
+  const dt = Math.min(MAX_FRAME_MS, Math.max(0, ts - lastTime));
   lastTime = ts;
-  dropAccum += dt;
-  if (dropAccum >= dropInterval) {
-    dropAccum = 0;
-    if (!collide(current.shape, current.x, current.y + 1)) {
-      current.y++;
-    } else {
-      lockPiece();
+  elapsed += dt;
+  if (checkMode()) return;
+  if (mode.garbageMs) {
+    garbageAccum += dt;
+    if (garbageAccum >= mode.garbageMs) {
+      garbageAccum = 0;
+      raiseGarbage();
+      if (gameOver) return;
     }
   }
+  if (freezeLeft > 0) {
+    freezeLeft -= dt;
+    dropAccum = 0;
+  } else {
+    dropAccum += dt;
+  }
+  slowLeft = Math.max(0, slowLeft - dt);
+  if (dropAccum >= dropInterval * (slowLeft > 0 ? SLOW_FACTOR : 1)) {
+    dropAccum = 0;
+    if (!tryMove(0, 1)) lockPiece();
+  }
+  if (gameOver) return;
   draw();
-  if (!gameOver) animId = requestAnimationFrame(loop);
+  updateStatus();
+  animId = requestAnimationFrame(loop);
 }
 
 function init() {
-  board = createBoard();
+  cancelAnimationFrame(animId);
+  mode = MODES[modeId];
+  board = mode.dig ? excavationBoard() : createBoard();
+  elapsed = 0;
+  garbageAccum = 0;
+  choosingMode = false;
+  modeMenu.classList.add('hidden');
   score = 0;
   lines = 0;
   level = 1;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
-  next = randomPiece();
+  queue = fillQueue([]);
+  held = null;
+  combo = 0;
+  b2b = false;
+  freezeLeft = 0;
+  messagesEl.replaceChildren();
+  resetSkills();
+  overlay.classList.add('hidden');
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
-  cancelAnimationFrame(animId);
+  updateStatus();
   animId = requestAnimationFrame(loop);
 }
 
+function openModeMenu() {
+  choosingMode = true;
+  paused = true;
+  cancelAnimationFrame(animId);
+  overlay.classList.add('hidden');
+  modeMenu.classList.remove('hidden');
+  modeList.children[Object.keys(MODES).indexOf(modeId)].focus();
+}
+
+function startMode(id) {
+  modeId = id;
+  document.activeElement?.blur();
+  init();
+}
+
+Object.entries(MODES).forEach(([id, { name, goal }], i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'menu-btn';
+  const title = document.createElement('strong');
+  title.textContent = `${i + 1} · ${name}`;
+  const detail = document.createElement('small');
+  detail.textContent = goal;
+  button.append(title, detail);
+  button.addEventListener('click', () => startMode(id));
+  modeList.append(button);
+});
+
 document.addEventListener('keydown', e => {
+  if (choosingMode) {
+    const id = Object.keys(MODES)[Number(e.key) - 1];
+    if (id) startMode(id);
+    return;
+  }
+  if (menuOpen) { handleSkillKey(e); return; }
   if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      tryMove(-1, 0);
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      tryMove(1, 0);
       break;
     case 'ArrowDown':
+      e.preventDefault();
       softDrop();
       break;
     case 'ArrowUp':
     case 'KeyX':
+      e.preventDefault();
       tryRotate();
+      break;
+    case 'KeyE':
+      openSkillMenu();
+      break;
+    case 'KeyC':
+    case 'ShiftLeft':
+    case 'ShiftRight':
+      if (!e.repeat) holdPiece();
       break;
     case 'Space':
       e.preventDefault();
@@ -300,7 +316,12 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  restartBtn.blur(); // evita que Space vuelva a activar el botón
+  init();
+});
+
+menuBtn.addEventListener('click', openModeMenu);
 
 // Tema: oscuro por defecto, el switch alterna a claro
 const themeToggle = document.getElementById('theme-toggle');
@@ -314,6 +335,8 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur(); // evita que Space/Enter vuelvan a activar el botón
   draw();             // redibuja (pausa / game over no redibujan solos)
   drawNext();
+  drawHold();
 });
 
 init();
+openModeMenu();
