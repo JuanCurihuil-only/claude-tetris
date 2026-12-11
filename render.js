@@ -53,17 +53,13 @@ function updateHUD() {
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = COLORS[colorIndex];
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  activeSkin.drawBlock(context, x * size, y * size, size, activeSkin.colors[colorIndex]);
   if (colorIndex === WILD) drawIcon(context, '✦', x, y, size);
   context.globalAlpha = 1;
 }
 
 function drawIcon(context, icon, x, y, size) {
-  context.fillStyle = '#222';
+  context.fillStyle = activeSkin.ink;
   context.font = `${size * 0.65}px system-ui`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
@@ -72,11 +68,7 @@ function drawIcon(context, icon, x, y, size) {
 
 function drawNutHole(context, x, y, size, alpha) {
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = COLORS[NUT];
-  context.beginPath();
-  context.rect(x * size - 1, y * size - 1, size + 2, size + 2);
-  context.arc((x + 0.5) * size, (y + 0.5) * size, size * 0.4, 0, Math.PI * 2);
-  context.fill('evenodd');
+  activeSkin.drawNutHole(context, x * size, y * size, size, activeSkin.colors[NUT]);
   context.globalAlpha = 1;
 }
 

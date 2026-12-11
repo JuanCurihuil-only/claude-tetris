@@ -128,6 +128,17 @@ Cada línea carga un 25 % de la barra de energía. Con la barra llena, `E` permi
 | Invisible  | Las piezas fijadas no se ven     | 20 líneas                  |
 | Inverso    | Desde el nivel 3 se rota al revés | 30 líneas                  |
 
+## Skins
+
+El selector **SKIN** del panel derecho cambia la apariencia al instante, sin recargar. La elección se guarda en `localStorage` y se combina con el modo claro / oscuro.
+
+| Skin      | Aspecto                                          |
+| --------- | ------------------------------------------------ |
+| Retro     | Bloques cuadrados y colores planos (por defecto) |
+| Neon      | Tablero negro y bloques con resplandor           |
+| Pastel    | Colores suaves y bordes redondeados              |
+| Pixel art | Textura de píxeles sobre cada bloque             |
+
 ---
 
 ## Cómo funciona
@@ -151,6 +162,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 | Archivo         | Responsabilidad                                                              |
 | --------------- | ---------------------------------------------------------------------------- |
 | `logic.js`      | Lógica pura (sin DOM): piezas, colisiones, líneas, puntuación, power-ups     |
+| `skins.js`      | Paletas y funciones de dibujo de cada skin, selector y preferencia guardada  |
 | `render.js`     | Dibujo en canvas y marcadores                                                |
 | `effects.js`    | Mensajes flotantes y sonidos (WebAudio)                                      |
 | `challenges.js` | Definición de los modos y sus condiciones de victoria                        |
@@ -192,6 +204,7 @@ La partida termina cuando una pieza nueva ya no cabe, o al cumplirse (o agotarse
 ├── index.html
 ├── style.css
 ├── logic.js
+├── skins.js
 ├── render.js
 ├── effects.js
 ├── challenges.js
@@ -205,14 +218,14 @@ La partida termina cuando una pieza nueva ya no cabe, o al cumplirse (o agotarse
 
 ## Personalización
 
-Algunos parámetros fáciles de tunear (en `logic.js`, salvo `BLOCK` en `render.js`):
+Algunos parámetros fáciles de tunear (en `logic.js`, salvo `BLOCK` en `render.js`; las paletas de las demás skins están en `skins.js`):
 
 | Constante      | Significado                              | Por defecto           |
 | -------------- | ---------------------------------------- | --------------------- |
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 15 colores            |
+| `COLORS`       | Paleta de la skin Retro                  | 15 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `LINES_PER_POWER` | Líneas entre power-ups                | `5`                   |
 
