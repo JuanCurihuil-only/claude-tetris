@@ -273,6 +273,30 @@ kbd {
   margin-top: 2px;
 }
 
+/* ---- Menú de pausa ---- */
+#pause-menu:focus {
+  outline: none;
+}
+
+.pause-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+#start-level {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+#start-level-hint {
+  color: var(--muted);
+}
+
 /* ---- Overlay ---- */
 .overlay {
   position: absolute;

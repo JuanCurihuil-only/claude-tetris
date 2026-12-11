@@ -9,7 +9,7 @@ const modeMenu = document.getElementById('mode-menu');
 const modeList = document.getElementById('mode-list');
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
-let held, holdUsed;
+let held, holdUsed, baseLevel;
 let modeId = 'classic', mode, elapsed, garbageAccum, choosingMode;
 let combo, b2b, rotatedLast, freezeLeft;
 
@@ -113,7 +113,7 @@ function applyScore(cleared, tspin) {
   combo = outcome.combo;
   b2b = outcome.b2b;
   lines += cleared;
-  level = Math.floor(lines / 10) + 1;
+  level = levelFor(baseLevel, lines);
   dropInterval = dropIntervalFor(level);
   showMessages(outcome.labels);
   if (cleared) playClear(combo, cleared);
@@ -165,18 +165,6 @@ function endGame() {
   finish('GAME OVER');
 }
 
-function togglePause() {
-  if (gameOver) return;
-  paused = !paused;
-  if (paused) {
-    cancelAnimationFrame(animId);
-    showOverlay('PAUSA', '');
-  } else {
-    overlay.classList.add('hidden');
-    resume();
-  }
-}
-
 function resume() {
   paused = false;
   lastTime = performance.now();
@@ -226,7 +214,8 @@ function init() {
   modeMenu.classList.add('hidden');
   score = 0;
   lines = 0;
-  level = 1;
+  baseLevel = startLevel;
+  level = baseLevel;
   paused = false;
   gameOver = false;
   dropInterval = dropIntervalFor(level);
@@ -239,6 +228,7 @@ function init() {
   freezeLeft = 0;
   messagesEl.replaceChildren();
   resetSkills();
+  hidePauseMenu();
   overlay.classList.add('hidden');
   spawn();
   updateHUD();
@@ -281,9 +271,11 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (menuOpen) { handleSkillKey(e); return; }
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (pauseOpen) { handlePauseKey(e); return; }
+  if (isPauseKey(e)) { openPauseMenu(); return; }
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
+  if (isStaleRepeat(e)) { e.preventDefault(); return; }
   switch (e.code) {
     case 'ArrowLeft':
       tryMove(-1, 0);

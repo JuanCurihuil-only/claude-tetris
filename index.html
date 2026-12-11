@@ -65,7 +65,7 @@
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>C</kbd><kbd>⇧</kbd> reservar</li>
             <li><kbd>E</kbd> habilidad</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
             <li><kbd>M</kbd> sonido</li>
           </ul>
         </div>
@@ -97,6 +97,22 @@
       </div>
     </div>
 
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title" tabindex="-1">
+      <div class="overlay-box">
+        <p id="pause-title" class="menu-title">PAUSA</p>
+        <button type="button" id="pause-resume" class="menu-btn">Reanudar (P / Esc)</button>
+        <button type="button" id="pause-restart" class="menu-btn">Reiniciar</button>
+        <button type="button" id="pause-mode" class="menu-btn">Cambiar modo</button>
+        <button type="button" id="pause-controls-btn" class="menu-btn" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <div id="pause-controls" class="controls" hidden></div>
+        <div class="pause-level">
+          <label for="start-level">Nivel inicial</label>
+          <select id="start-level" aria-describedby="start-level-hint"></select>
+        </div>
+        <small id="start-level-hint">Se aplica en la próxima partida</small>
+      </div>
+    </div>
+
     <div id="mode-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mode-title">
       <div class="overlay-box">
         <p id="mode-title" class="menu-title">ELIGE MODO</p>
@@ -110,6 +126,7 @@
   <script src="effects.js"></script>
   <script src="challenges.js"></script>
   <script src="skills.js"></script>
+  <script src="pause.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
