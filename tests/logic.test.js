@@ -184,3 +184,18 @@ test('rotatePiece can turn counterclockwise', () => {
 
   assert.deepEqual(ccw.shape, [[0,3,0],[3,3,0],[0,3,0]]);
 });
+
+test('levelFor adds one level every 10 lines on top of the starting level', () => {
+  assert.equal(L.levelFor(1, 0), 1);
+  assert.equal(L.levelFor(1, 25), 3);
+  assert.equal(L.levelFor(5, 9), 5);
+  assert.equal(L.levelFor(5, 10), 6);
+});
+
+test('clampStartLevel keeps the starting level between 1 and the maximum', () => {
+  assert.equal(L.clampStartLevel('5'), 5);
+  assert.equal(L.clampStartLevel(0), 1);
+  assert.equal(L.clampStartLevel(99), L.MAX_START_LEVEL);
+  assert.equal(L.clampStartLevel('abc'), 1);
+  assert.equal(L.clampStartLevel(3.7), 3);
+});

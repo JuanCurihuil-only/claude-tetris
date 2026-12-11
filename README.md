@@ -91,8 +91,22 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `C` o `Shift` | Reservar / recuperar pieza (hold) |
 | `E`       | Abrir habilidades (barra llena)   |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir / cerrar el menú de pausa |
 | `M`       | Activar / silenciar sonido        |
+
+---
+
+## Menú de pausa
+
+`P` o `Esc` detienen la partida y abren un menú con estas opciones:
+
+- **Reanudar**: vuelve al juego.
+- **Reiniciar**: empieza una partida nueva en el mismo modo, sin recargar la página.
+- **Cambiar modo**: vuelve al selector de modos.
+- **Ver controles**: muestra la lista de teclas.
+- **Nivel inicial** (1–10): nivel con el que empezará la próxima partida.
+
+Mientras el menú está abierto, las teclas del juego quedan bloqueadas.
 
 ---
 
@@ -140,7 +154,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un menú de **pausa** y un overlay de **GAME OVER** / fin de modo.
 
 ### 2. `style.css`
 
@@ -155,10 +169,11 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 | `effects.js`    | Mensajes flotantes y sonidos (WebAudio)                                      |
 | `challenges.js` | Definición de los modos y sus condiciones de victoria                        |
 | `skills.js`     | Barra de energía y habilidades                                               |
+| `pause.js`      | Menú de pausa y nivel inicial                                                |
 | `game.js`       | Estado de la partida, bucle y teclado                                        |
 
 - **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la caída tarda `max(100, 1000 − (level − 1) × 90)` ms.
+- **Nivel y velocidad**: se empieza en el nivel inicial elegido y se sube uno cada 10 líneas; la caída tarda `max(100, 1000 − (level − 1) × 90)` ms.
 
 ### Flujo del juego
 
@@ -196,6 +211,7 @@ La partida termina cuando una pieza nueva ya no cabe, o al cumplirse (o agotarse
 ├── effects.js
 ├── challenges.js
 ├── skills.js
+├── pause.js
 ├── game.js
 ├── tests/          # node --test 'tests/*.test.js'
 └── README.md

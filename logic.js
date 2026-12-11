@@ -5,6 +5,8 @@
 const COLS = 10;
 const ROWS = 20;
 const QUEUE_SIZE = 5;
+const MAX_START_LEVEL = 10;
+const LINES_PER_LEVEL = 10;
 
 const COLORS = [
   null,
@@ -254,6 +256,15 @@ function scoreLock({ cleared, tspin, combo, b2b, perfect, level }) {
   return { points, labels, combo: nextCombo, b2b: cleared ? difficult : b2b };
 }
 
+// Nivel inicial válido (1 a MAX_START_LEVEL) a partir de cualquier entrada.
+function clampStartLevel(value) {
+  return Math.min(MAX_START_LEVEL, Math.max(1, Math.trunc(Number(value)) || 1));
+}
+
+function levelFor(startLevel, lines) {
+  return startLevel + Math.floor(lines / LINES_PER_LEVEL);
+}
+
 function dropIntervalFor(level) {
   return Math.max(100, 1000 - (level - 1) * 90);
 }
@@ -263,5 +274,6 @@ if (typeof module !== 'undefined') {
     COLS, ROWS, QUEUE_SIZE, COLORS, PIECES, NUT, PENTOMINOES, SINGLE, LINE_SCORES, WILD, FIXED, POWERS, addGarbage, excavationBoard,
     createBoard, cloneBoard, createPiece, randomType, collide, rotateCW,
     rotatePiece, ghostY, merge, createPowerPiece, respawn, applyPower, removeWild, clearLines, isTSpin, scoreLock, dropIntervalFor,
+    MAX_START_LEVEL, clampStartLevel, levelFor,
   };
 }
