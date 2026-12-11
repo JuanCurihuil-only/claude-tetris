@@ -36,6 +36,54 @@
   --grid: #e3e5ee;
 }
 
+/* ---- Skins (retro usa los colores del tema) ---- */
+[data-skin="neon"] {
+  --board-bg: #000000;
+  --grid: #14142a;
+}
+
+[data-skin="neon"]:not([data-theme="light"]) {
+  --bg: #000000;
+  --border: #1f6f7a;
+  --shadow: rgba(0, 240, 255, 0.35);
+  --label: #8a8ab5;
+  --accent: #00f0ff;
+  --accent-hover: #7af7ff;
+}
+
+[data-skin="pastel"] {
+  --bg: #2b2634;
+  --board-bg: #342e40;
+  --border: #5a4f6e;
+  --label: #a99cc0;
+  --accent: #f5b8d4;
+  --accent-hover: #ffd0e5;
+  --kbd-bg: #3d364b;
+  --kbd-border: #5a4f6e;
+  --grid: #40394e;
+}
+
+[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf1f6;
+  --board-bg: #fffafc;
+  --border: #e6c9da;
+  --label: #85627a;
+  --accent: #a83d73;
+  --accent-hover: #c04d89;
+  --kbd-bg: #f8e3ee;
+  --kbd-border: #dcb5cc;
+  --grid: #f3e3ec;
+}
+
+[data-skin="pixel"] body,
+[data-skin="pixel"] kbd {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+[data-skin="pixel"] :is(#board, .preview, .panel-btn, .menu-btn, #restart-btn) {
+  border-radius: 0;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
