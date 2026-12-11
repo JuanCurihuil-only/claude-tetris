@@ -12,6 +12,7 @@ let board, current, queue, score, lines, level, paused, gameOver, lastTime, drop
 let held, holdUsed;
 let modeId = 'classic', mode, elapsed, garbageAccum, choosingMode;
 let combo, b2b, rotatedLast, freezeLeft;
+let maxCombo;
 
 const FREEZE_MS = 5000;
 const MAX_FRAME_MS = 250;
@@ -111,6 +112,7 @@ function applyScore(cleared, tspin) {
   const outcome = scoreLock({ cleared, tspin, combo, b2b, perfect, level });
   score += outcome.points;
   combo = outcome.combo;
+  maxCombo = Math.max(maxCombo, combo);
   b2b = outcome.b2b;
   lines += cleared;
   level = Math.floor(lines / 10) + 1;
@@ -159,6 +161,7 @@ function finish(title) {
   draw(); // en modo Invisible, revela el tablero
   updateStatus();
   showOverlay(title, `Puntuación: ${score.toLocaleString()}`);
+  showGameOverRecords({ score, lines, combo: maxCombo });
 }
 
 function endGame() {
@@ -218,6 +221,7 @@ function loop(ts) {
 
 function init() {
   cancelAnimationFrame(animId);
+  closeGameOverRecords();
   mode = MODES[modeId];
   board = mode.dig ? excavationBoard() : createBoard();
   elapsed = 0;
@@ -235,6 +239,7 @@ function init() {
   queue = fillQueue([]);
   held = null;
   combo = 0;
+  maxCombo = 0;
   b2b = false;
   freezeLeft = 0;
   messagesEl.replaceChildren();
@@ -247,6 +252,7 @@ function init() {
 }
 
 function openModeMenu() {
+  closeGameOverRecords();
   choosingMode = true;
   paused = true;
   cancelAnimationFrame(animId);

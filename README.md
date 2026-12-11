@@ -47,6 +47,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de récords** local (top 5).
 
 ---
 
@@ -130,6 +131,14 @@ Cada línea carga un 25 % de la barra de energía. Con la barra llena, `E` permi
 
 ---
 
+## Récords
+
+Las 5 mejores puntuaciones (de cualquier modo) se guardan en el `localStorage` del navegador, junto con el mejor combo y el máximo de líneas en una partida. Se ven en la pantalla de inicio y al terminar una partida.
+
+Si tu puntuación entra en el top, puedes escribir tu nombre (hasta 12 caracteres); si sales sin hacerlo, queda como «Anónimo». El botón **Borrar récords** vacía la tabla tras confirmar.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de HTML, CSS y varios scripts clásicos que comparten estado:
@@ -155,6 +164,8 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 | `effects.js`    | Mensajes flotantes y sonidos (WebAudio)                                      |
 | `challenges.js` | Definición de los modos y sus condiciones de victoria                        |
 | `skills.js`     | Barra de energía y habilidades                                               |
+| `records.js`    | Lógica pura de la tabla de récords y su persistencia                         |
+| `records-ui.js` | Tabla de récords en pantalla, nombre del jugador y borrado                   |
 | `game.js`       | Estado de la partida, bucle y teclado                                        |
 
 - **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color.
@@ -196,6 +207,8 @@ La partida termina cuando una pieza nueva ya no cabe, o al cumplirse (o agotarse
 ├── effects.js
 ├── challenges.js
 ├── skills.js
+├── records.js
+├── records-ui.js
 ├── game.js
 ├── tests/          # node --test 'tests/*.test.js'
 └── README.md

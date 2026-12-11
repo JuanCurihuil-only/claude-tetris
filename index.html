@@ -92,6 +92,18 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="gameover-records" class="records" hidden>
+          <form id="record-form" autocomplete="off">
+            <p id="record-message" role="status"></p>
+            <div id="record-fields">
+              <label for="record-name">Tu nombre</label>
+              <input id="record-name" type="text" maxlength="12" placeholder="Anónimo" />
+              <button type="submit" class="panel-btn">Guardar</button>
+            </div>
+          </form>
+          <div data-records></div>
+          <button type="button" class="panel-btn records-reset">Borrar récords</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
         <button id="menu-btn" class="panel-btn" type="button">Cambiar modo</button>
       </div>
@@ -101,15 +113,29 @@
       <div class="overlay-box">
         <p id="mode-title" class="menu-title">ELIGE MODO</p>
         <div id="mode-list"></div>
+        <div class="records">
+          <div data-records></div>
+          <button type="button" class="panel-btn records-reset">Borrar récords</button>
+        </div>
       </div>
     </div>
   </div>
+
+  <dialog id="reset-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <p id="reset-title">¿Borrar todos los récords?</p>
+    <div>
+      <button type="button" id="reset-cancel" class="panel-btn" autofocus>Cancelar</button>
+      <button type="button" id="reset-confirm" class="panel-btn">Borrar</button>
+    </div>
+  </dialog>
 
   <script src="logic.js"></script>
   <script src="render.js"></script>
   <script src="effects.js"></script>
   <script src="challenges.js"></script>
   <script src="skills.js"></script>
+  <script src="records.js"></script>
+  <script src="records-ui.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
