@@ -35,7 +35,7 @@ const SKILLS = {
   undo() {
     if (!snapshot) return false;
     const { piece, ...state } = snapshot;
-    ({ board, score, lines, level, combo, b2b, queue, held, peekLeft } = state);
+    ({ board, score, lines, level, combo, maxCombo, b2b, queue, held, peekLeft } = state);
     snapshot = null;
     freezeLeft = 0;
     holdUsed = false;
@@ -58,7 +58,7 @@ function resetSkills() {
 
 // Estado previo a fijar la pieza, para poder deshacer.
 function takeSnapshot() {
-  snapshot = { board, score, lines, level, combo, b2b, queue, held, peekLeft, piece: respawn(current) };
+  snapshot = { board, score, lines, level, combo, maxCombo, b2b, queue, held, peekLeft, piece: respawn(current) };
 }
 
 function chargeEnergy(cleared) {

@@ -327,3 +327,119 @@ kbd {
 #restart-btn:hover {
   background: var(--accent-hover);
 }
+
+/* ---- Récords ---- */
+/* Si la tabla no cabe, el overlay hace scroll sin recortar la parte de arriba. */
+#overlay,
+#mode-menu {
+  overflow-y: auto;
+}
+
+#overlay .overlay-box,
+#mode-menu .overlay-box {
+  margin: auto;
+  padding: 12px 0;
+}
+
+.records {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.records[hidden],
+#record-form[hidden],
+#record-fields[hidden] {
+  display: none;
+}
+
+.records [data-records] {
+  width: 100%;
+}
+
+.records table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.records caption {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.records td {
+  padding: 1px 6px;
+  text-align: left;
+}
+
+.records td:nth-child(3) {
+  text-align: right;
+}
+
+.records tr.record-new {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.records [data-records] p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+#record-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#record-message {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+#record-fields {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#record-name {
+  width: 120px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+  user-select: text;
+}
+
+#reset-dialog {
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+#reset-dialog::backdrop {
+  background: var(--overlay-bg);
+}
+
+#reset-dialog div {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
